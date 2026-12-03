@@ -5,7 +5,7 @@ def test_home_page_shows_the_default_greeting():
     status, content_type, body = route("/", DEFAULT_MESSAGE, "dev")
     assert status == 200
     assert content_type.startswith("text/html")
-    assert "<h1>Hello from GitHub Actions!</h1>" in body
+    assert "<h1>Hello from the Cloud Native lab!</h1>" in body
 
 
 def test_home_page_shows_the_version():
