@@ -8,4 +8,4 @@ ARG APP_VERSION=dev
 ENV APP_VERSION=$APP_VERSION
 USER nobody
 EXPOSE 8080
-CMD ["python", "-m", "app.main"]
+CMD ["python", "-m", "app.nope"]
