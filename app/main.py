@@ -9,7 +9,7 @@ import html
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-DEFAULT_MESSAGE = "Hello from GitHub Actions!"
+DEFAULT_MESSAGE = "Hello from the Cloud Native lab!"
 
 
 def page(message, version):
