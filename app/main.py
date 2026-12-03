@@ -21,6 +21,7 @@ def page(message, version):
         f"<title>{message}</title>\n"
         f"<h1>{message}</h1>\n"
         f"<p>Version: <code>{version}</code></p>\n"
+        "<p>Shipped by my GitHub Actions pipeline.</p>\n"
     )
 
 
