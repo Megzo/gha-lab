@@ -54,3 +54,57 @@ jobs:
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  deploy:
+    needs: image
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    environment:
+      name: production
+      url: ${{ steps.verify.outputs.url }}
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      RESOURCE_GROUP: gha-lab-rg
+      VM_NAME: gha-lab-vm
+    steps:
+      - name: Log in to Azure with OIDC
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Run the new image on the VM
+        env:
+          IMAGE: ${{ needs.image.outputs.image }}
+        run: |
+          az vm run-command invoke \
+            --resource-group "$RESOURCE_GROUP" --name "$VM_NAME" \
+            --command-id RunShellScript \
+            --scripts 'set -e
+              docker pull "$1"
+              docker rm -f web || true
+              docker run -d --name web --restart unless-stopped -p 80:8080 "$1"' \
+            --parameters "$IMAGE" \
+            --query 'value[0].message' -o tsv
+      - name: Verify that the new version is live
+        id: verify
+        run: |
+          IP=$(az vm show -d -g "$RESOURCE_GROUP" -n "$VM_NAME" --query publicIps -o tsv)
+          echo "url=http://$IP" >> "$GITHUB_OUTPUT"
+          for i in $(seq 1 12); do
+            LIVE=$(curl -fsS --max-time 5 "http://$IP/version" || true)
+            if [ "$LIVE" = "$GITHUB_SHA" ]; then
+              echo "Version $LIVE is live at http://$IP"
+              echo "### Deployed \`$GITHUB_SHA\` to http://$IP" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "Attempt $i: /version answered '$LIVE', retrying in 5 s"
+            sleep 5
+          done
+          echo "::error::http://$IP/version does not report $GITHUB_SHA"
+          exit 1
