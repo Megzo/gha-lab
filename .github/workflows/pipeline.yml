@@ -87,7 +87,7 @@ jobs:
             --command-id RunShellScript \
             --scripts 'set -e
               docker pull "$1"
-              docker rm -f web || true
+              docker rm -f web 2>/dev/null || true
               docker run -d --name web --restart unless-stopped -p 80:8080 "$1"' \
             --parameters "$IMAGE" \
             --query 'value[0].message' -o tsv
